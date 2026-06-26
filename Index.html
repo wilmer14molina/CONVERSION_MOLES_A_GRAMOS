@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balanza de Avogadro: Moles y Gramos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        :root {
+            --bg-dark: #070708;
+            --panel-dark: #0f0f11;
+            --gold-accent: #d97706;
+            --gold-light: #fef08a;
+            --amber-glow: rgba(217, 119, 6, 0.15);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #f4f4f5;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-image: radial-gradient(circle at 50% 15%, var(--amber-glow) 0%, transparent 60%);
+        }
+
+        .serif-title {
+            font-family: 'Cinzel', serif;
+        }
+
+        .chiaroscuro-panel {
+            background: linear-gradient(145deg, #131316 0%, #08080a 100%);
+            border: 1px solid rgba(217, 119, 6, 0.18);
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.95), 
+                        inset 0 1px 0px rgba(255, 255, 255, 0.05),
+                        0 0 40px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .chiaroscuro-panel:hover {
+            border-color: rgba(217, 119, 6, 0.3);
+        }
+
+        .precision-input {
+            background-color: #050506;
+            border: 1px solid #27272a;
+            color: #fbbf24;
+            font-family: 'Courier New', Courier, monospace;
+            transition: all 0.2s ease;
+        }
+
+        .precision-input:focus {
+            border-color: #f59e0b;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+            outline: none;
+        }
+
+        .precision-input::-webkit-outer-spin-button,
+        .precision-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .precision-input {
+            -moz-appearance: textfield;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #1e1e24;
+            border-radius: 2px;
+            border: 1px solid rgba(217, 119, 6, 0.1);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #f59e0b 0%, #b45309 100%);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 0 12px #d97706, inset 0 1px 0 rgba(255,255,255,0.4);
+            transition: transform 0.1s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.25);
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translateY(0px) translateX(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) translateX(6px) rotate(180deg); }
+            100% { transform: translateY(0px) translateX(0px) rotate(360deg); }
+        }
+
+        .floating-molecule {
+            animation: floatParticle 9s ease-in-out infinite;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #d97706;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen pb-12">
+
+    <div class="max-w-7xl mx-auto px-4 md:px-8 py-8">
+        
+        <header class="text-center mb-12 relative">
+            <div class="inline-block border-b border-amber-500/20 pb-4">
+                <span class="text-amber-500/80 font-bold uppercase tracking-[0.3em] text-[10px] serif-title">Physica et Chimica Cuantitativa</span>
+                <h1 class="text-4xl md:text-5xl font-black text-stone-100 serif-title mt-2 tracking-wide">La Balanza de Avogadro</h1>
+                <p class="text-stone-400 text-sm italic mt-1 font-serif">Simulación clásica del puente cuántico entre la materia ponderable y las partículas elementales</p>
+            </div>
+        </header>
+
+        <div class="flex justify-center mb-10">
+            <div class="bg-zinc-950 p-1.5 rounded-2xl border border-zinc-800/80 flex gap-2 shadow-xl">
+                <button id="tab-lab" onclick="switchTab('LAB')" class="px-6 py-2.5 rounded-xl text-sm font-bold transition-all bg-amber-600 text-zinc-950 shadow-md">Laboratorio de Conversión</button>
+                <button id="tab-quiz" onclick="switchTab('QUIZ')" class="px-6 py-2.5 rounded-xl text-sm font-bold transition-all text-stone-400 hover:text-stone-200">Desafíos Estequiométricos</button>
+            </div>
+        </div>
+
+        <div id="view-lab" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <div class="lg:col-span-5 space-y-6">
+                
+                <div class="chiaroscuro-panel p-6 rounded-3xl">
+                    <div class="flex justify-between items-center mb-3 border-b border-zinc-800/80 pb-2">
+                        <h3 class="text-xs font-black uppercase text-amber-500/80 tracking-widest">1. Selección de Compuesto</h3>
+                        <span class="text-[10px] text-zinc-500 font-bold uppercase" id="compound-count">14 disponibles</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-2 max-h-[195px] overflow-y-auto pr-1 custom-scrollbar" id="compound-grid"></div>
+                    
+                    <div class="mt-4 p-4 bg-black/50 rounded-2xl border border-zinc-800/80 flex justify-between items-center relative overflow-hidden">
+                        <div class="absolute -right-6 -bottom-6 text-zinc-900/30 text-6xl font-black select-none pointer-events-none" id="watermark-formula">H₂O</div>
+                
+                        <div class="z-10">
+                            <span id="comp-name" class="text-lg font-black text-stone-100">Agua</span>
+                            <span id="comp-formula" class="block text-xs font-mono text-amber-500 mt-0.5">H₂O</span>
+                        </div>
+ 
+                        <div class="text-right z-10">
+                            <span class="text-[9px] text-zinc-500 uppercase tracking-widest font-black">Peso Molecular</span>
+                            <div class="font-mono text-lg font-bold text-stone-200" id="comp-pm">18.015 <span class="text-xs text-zinc-500">g/mol</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chiaroscuro-panel p-6 rounded-3xl space-y-6">
+                    <h3 class="text-xs font-black uppercase text-amber-500/80 tracking-widest border-b border-zinc-800/80 pb-2">2. Consola de Medida Dinámica</h3>
+                    
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-stone-300 uppercase tracking-wide">Masa (Gramos)</span>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="input-g" step="0.01" class="precision-input w-28 text-right px-2 py-1 text-sm rounded font-bold" value="50.00">
+                                <span class="text-xs text-zinc-500 font-bold">g</span>
+                            </div>
+                        </div>
+                        <input type="range" id="slide-g" min="0.1" max="500" step="0.1" value="50">
+                        <div class="flex justify-between text-[9px] text-zinc-600 font-bold uppercase tracking-wider">
+                            <span>0.1 g</span>
+                            <span>Masa física en platillo (m)</span>
+                            <span>500 g</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 bg-amber-950/10 p-3 rounded-2xl border border-amber-500/10">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-amber-400 uppercase tracking-wide flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Cantidad (Moles)
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="input-mol" step="0.001" class="precision-input w-28 text-right px-2 py-1 text-sm rounded font-bold !text-amber-400 !border-amber-500/30" value="2.775">
+                                <span class="text-xs text-zinc-500 font-bold">mol</span>
+                            </div>
+                        </div>
+                        <input type="range" id="slide-mol" min="0.001" max="15" step="0.001" value="2.775">
+                        <div class="flex justify-between text-[9px] text-amber-700/80 font-bold uppercase tracking-wider">
+                            <span>0.001 mol</span>
+                            <span>n = m / PM</span>
+                            <span>15.0 mol</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-stone-300 uppercase tracking-wide">Entidades (Partículas)</span>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="input-part" step="0.01" class="precision-input w-28 text-right px-2 py-1 text-sm rounded font-bold !text-emerald-400" value="16.71">
+                                <span class="text-xs text-zinc-500 font-bold">×10²³</span>
+                            </div>
+                        </div>
+                        <input type="range" id="slide-part" min="0.01" max="90.3" step="0.01" value="16.71">
+                        <div class="flex justify-between text-[9px] text-zinc-600 font-bold uppercase tracking-wider">
+                            <span>0.01×10²³</span>
+                            <span class="text-emerald-500 font-extrabold font-mono text-[10px]">N = n × N_A</span>
+                            <span>90.3×10²³</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-zinc-950/80 rounded-xl border border-zinc-800/50 text-[11px] text-zinc-400 space-y-1 font-sans">
+                        <span class="text-amber-500/90 font-black uppercase text-[9px] block tracking-wider">Glosario de Variables:</span>
+                        <p>• <b class="text-stone-200 font-mono text-xs">N</b> = Número total de entidades (átomos o moléculas).</p>
+                        <p>• <b class="text-amber-400 font-mono text-xs">n</b> = Cantidad de sustancia expresada en <span class="italic">moles</span>.</p>
+                        <p>• <b class="text-stone-200 font-mono text-xs">N_A</b> = Constante de Avogadro ($6.02214 \times 10^{23} \text{ part/mol}$).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <div class="chiaroscuro-panel p-6 rounded-3xl flex flex-col items-center">
+                        <h4 class="text-xs font-black text-amber-500/80 tracking-widest uppercase mb-4 self-start">Vista Macroscópica</h4>
+                        <div class="w-full h-72 rounded-2xl relative overflow-hidden bg-gradient-to-b from-stone-950 to-black border border-zinc-900 flex items-center justify-center p-4">
+                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-32 bg-amber-500/10 blur-3xl rounded-full"></div>
+                            
+                            <svg width="100%" height="100%" viewBox="0 0 200 200" class="absolute inset-0 z-10 pointer-events-none">
+                                <ellipse cx="100" cy="155" rx="45" ry="8" fill="url(#steel-grad)" stroke="#222225" stroke-width="1.5" />
+                                <rect x="98" y="158" width="4" height="20" fill="#2d2d30" />
+                                <rect x="80" y="178" width="40" height="8" rx="2" fill="#0c0c0e" />
+                                <defs>
+                                    <linearGradient id="steel-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#8e8e93" />
+                                        <stop offset="50%" stop-color="#3a3a3c" />
+                                        <stop offset="100%" stop-color="#1c1c1e" />
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+
+                            <div class="absolute bottom-10 w-28 h-6 border-b border-white/10 rounded-b-full bg-white/5 shadow-inner backdrop-blur-[1.5px] z-20 flex items-end justify-center">
+                                <div id="chem-mound" class="w-20 h-10 bg-amber-600 rounded-t-full transition-all duration-300 relative blur-[0.4px]" style="clip-path: ellipse(50% 100% at 50% 100%);">
+                                    <div class="absolute inset-0" style="background: radial-gradient(circle at 50% 20%, rgba(255,255,255,0.45) 0%, transparent 80%);"></div>
+                                </div>
+                            </div>
+
+                            <div class="absolute bottom-3 left-4 right-4 bg-[#050506] py-2 px-4 rounded-lg border border-zinc-900/80 flex justify-between items-center font-mono">
+                                <span class="text-[8px] text-zinc-600 font-sans tracking-widest font-black uppercase">AVOGADRO SCALE</span>
+                                <span class="text-amber-500 text-sm font-bold" id="display-scale">0.0000 g</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] text-zinc-500 uppercase tracking-widest font-black mt-3">Muestra analizada en balanza de precisión</span>
+                    </div>
+
+                    <div class="chiaroscuro-panel p-6 rounded-3xl flex flex-col items-center">
+                        <h4 class="text-xs font-black text-amber-500/80 tracking-widest uppercase mb-4 self-start">Enfoque Microscópico</h4>
+                        <div class="w-full h-72 rounded-2xl relative overflow-hidden bg-black border border-zinc-900 flex items-center justify-center">
+                            <div class="absolute inset-0 bg-radial from-transparent via-transparent to-black/95 z-20"></div>
+                            <div id="particle-lens" class="absolute inset-0 flex items-center justify-center overflow-hidden"></div>
+                            <div class="absolute inset-0 border border-zinc-800/20 rounded-full m-8 pointer-events-none z-30"></div>
+                        </div>
+                        <span class="text-[10px] text-zinc-500 uppercase tracking-widest font-black mt-3">Cámara de visualización cuántica</span>
+                    </div>
+                </div>
+
+                <div class="chiaroscuro-panel p-6 rounded-3xl">
+                    <h4 class="text-xs font-black text-amber-500/80 tracking-widest uppercase mb-4 border-b border-zinc-800/80 pb-2">El Puente entre Escalas</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center text-sm">
+                        <div class="space-y-1">
+                            <span class="text-xs text-zinc-500 block uppercase font-bold">Macro mundo</span>
+                            <p class="text-lg font-bold text-stone-200">Masa Real</p>
+                            <p class="text-xs text-zinc-400">Expresada en Gramos (g)</p>
+                        </div>
+                        <div class="flex flex-col items-center justify-center text-amber-500 font-extrabold text-2xl py-1 md:py-0">
+                            <span class="text-[11px] font-mono text-zinc-500 uppercase tracking-wider block">Conversor</span>
+                            <span>HN ⇌ N</span>
+                        </div>
+                        <div class="space-y-1">
+                            <span class="text-xs text-zinc-500 block uppercase font-bold">Micro mundo</span>
+                            <p class="text-lg font-bold text-stone-200">Sustancia elemental</p>
+                            <p class="text-xs text-zinc-400">Átomos y Moléculas (N)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-quiz" class="chiaroscuro-panel p-8 rounded-3xl max-w-3xl mx-auto hidden">
+            
+            <div class="flex items-center gap-4 border-b border-zinc-800/80 pb-4 mb-6">
+                <div class="w-10 h-10 bg-amber-950/50 text-amber-500 rounded-xl flex items-center justify-center font-bold shadow-lg border border-amber-500/30 text-lg">?</div>
+                <div>
+                    <h3 class="text-xl font-bold text-stone-100 serif-title">Gabinete de Pruebas Químicas</h3>
+                    <p class="text-xs text-zinc-400">Pon a prueba tus conocimientos de cálculos analíticos</p>
+                </div>
+            </div>
+
+            <div class="bg-black/50 p-6 rounded-2xl border border-zinc-800/80 mb-6">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-[10px] font-black text-amber-400 uppercase tracking-widest">Enunciado</span>
+                    <span id="quiz-difficulty" class="text-[9px] font-black bg-zinc-800 text-stone-300 px-2 py-0.5 rounded-full uppercase">Estándar</span>
+                </div>
+                <p id="quiz-question" class="text-base text-stone-200 font-medium leading-relaxed">Generando reactivos...</p>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider" id="quiz-label-unit">Tu respuesta calculada:</label>
+                <div class="flex gap-4">
+                    <input type="number" id="quiz-answer" step="0.001" placeholder="Ej. 1.50" class="precision-input rounded-xl px-4 py-3 text-lg text-white focus:border-amber-500 outline-none transition-all flex-1">
+                    <button id="btn-submit" onclick="checkAnswer()" class="bg-amber-600 hover:bg-amber-700 text-zinc-950 font-extrabold px-8 rounded-xl uppercase text-xs tracking-widest transition-all">Verificar</button>
+                </div>
+            </div>
+
+            <div id="quiz-feedback" class="hidden p-4 rounded-xl border mb-6"></div>
+
+            <div class="flex justify-end gap-3 border-t border-zinc-800/80 pt-6">
+                <button onclick="generateQuiz()" class="bg-zinc-900 hover:bg-zinc-800 text-stone-200 font-bold px-6 py-3 rounded-xl text-xs uppercase tracking-wider transition-colors border border-zinc-800">Siguiente Ejercicio</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const COMPOUNDS = [
+            { id: 'h2o', name: 'Agua', formula: 'H₂O', pm: 18.015, color: '#38bdf8' },
+            { id: 'nacl', name: 'Cloruro de Sodio', formula: 'NaCl', pm: 58.443, color: '#f1f5f9' },
+            { id: 'cuso4', name: 'Sulfato de Cobre(II)', formula: 'CuSO₄', pm: 159.609, color: '#2563eb' },
+            { id: 'c', name: 'Carbono (Grafito)', formula: 'C', pm: 12.011, color: '#3f3f46' },
+            { id: 'au', name: 'Oro Puro', formula: 'Au', pm: 196.967, color: '#fbbf24' },
+            { id: 'c6h12o6', name: 'Glucosa', formula: 'C₆H₁₂O₆', pm: 180.156, color: '#fef08a' },
+            { id: 'co2', name: 'Dióxido de Carbono', formula: 'CO₂', pm: 44.009, color: '#a1a1aa' },
+            { id: 'nh3', name: 'Amoníaco', formula: 'NH₃', pm: 17.031, color: '#c084fc' },
+            { id: 'h2so4', name: 'Ácido Sulfúrico', formula: 'H₂SO₄', pm: 98.079, color: '#fb7185' },
+            { id: 'c2h5oh', name: 'Etanol', formula: 'C₂H₅OH', pm: 46.069, color: '#fdba74' },
+            { id: 'nahco3', name: 'Bicarbonato de Sodio', formula: 'NaHCO₃', pm: 84.007, color: '#e2e8f0' },
+            { id: 'agno3', name: 'Nitrato de Plata', formula: 'AgNO₃', pm: 169.870, color: '#cbd5e1' },
+            { id: 'c12h22o11', name: 'Sacarosa', formula: 'C₁₂H₂₂O₁₁', pm: 342.297, color: '#fed7aa' },
+            { id: 'naoh', name: 'Hidróxido de Sodio', formula: 'NaOH', pm: 39.997, color: '#a7f3d0' }
+        ];
+
+        let state = {
+            activeTab: 'LAB',
+            compound: COMPOUNDS[0],
+            grams: 50.0,
+            moles: 2.775,
+            particles: 16.71e23, 
+            quiz: { targetVal: 0, unit: '', compound: null, type: 0 }
+        };
+
+        const AVOGADRO = 6.02214e23; 
+
+        const compGrid = document.getElementById('compound-grid');
+        const displayScale = document.getElementById('display-scale');
+        const chemMound = document.getElementById('chem-mound');
+        const particleLens = document.getElementById('particle-lens');
+        const watermarkFormula = document.getElementById('watermark-formula');
+
+        const inputG = document.getElementById('input-g');
+        const inputMol = document.getElementById('input-mol');
+        const inputPart = document.getElementById('input-part');
+
+        const slideG = document.getElementById('slide-g');
+        const slideMol = document.getElementById('slide-mol');
+        const slidePart = document.getElementById('slide-part');
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            const btnLab = document.getElementById('tab-lab');
+            const btnQuiz = document.getElementById('tab-quiz');
+            const viewLab = document.getElementById('view-lab');
+            const viewQuiz = document.getElementById('view-quiz');
+            if(tab === 'LAB') {
+                btnLab.className = "px-6 py-2.5 rounded-xl text-sm font-bold transition-all bg-amber-600 text-zinc-950 shadow-md";
+                btnQuiz.className = "px-6 py-2.5 rounded-xl text-sm font-bold transition-all text-stone-400 hover:text-stone-200";
+                viewLab.classList.remove('hidden');
+                viewQuiz.classList.add('hidden');
+            } else {
+                btnQuiz.className = "px-6 py-2.5 rounded-xl text-sm font-bold transition-all bg-amber-600 text-zinc-950 shadow-md";
+                btnLab.className = "px-6 py-2.5 rounded-xl text-sm font-bold transition-all text-stone-400 hover:text-stone-200";
+                viewLab.classList.add('hidden');
+                viewQuiz.classList.remove('hidden');
+                generateQuiz();
+            }
+        }
+
+        function initCompounds() {
+            compGrid.innerHTML = '';
+            COMPOUNDS.forEach(comp => {
+                const btn = document.createElement('button');
+                btn.className = `p-2.5 rounded-xl border text-center transition-all shrink-0 ${
+                    comp.id === state.compound.id 
+                        ? 'bg-amber-950/40 border-amber-500/50 text-amber-400 font-bold shadow-md' 
+                        : 'bg-zinc-900/60 border-zinc-800/80 text-stone-400 hover:border-zinc-700/80 hover:text-stone-200'
+                }`;
+                btn.innerHTML = `
+                    <div class="font-black text-xs tracking-wide">${comp.formula}</div>
+                    <div class="text-[8px] opacity-60 truncate mt-0.5">${comp.name}</div>
+                `;
+                btn.onclick = () => selectCompound(comp.id);
+                compGrid.appendChild(btn);
+            });
+        }
+
+        function selectCompound(id) {
+            state.compound = COMPOUNDS.find(c => c.id === id);
+            initCompounds();
+            
+            document.getElementById('comp-name').innerText = state.compound.name;
+            document.getElementById('comp-formula').innerText = state.compound.formula;
+            document.getElementById('comp-pm').innerHTML = `${state.compound.pm.toFixed(3)} <span class="text-xs text-zinc-500">g/mol</span>`;
+            watermarkFormula.innerText = state.compound.formula;
+
+            syncFromMoles(state.moles);
+            updateVisuals();
+        }
+
+        function syncFromGrams(g) {
+            state.grams = g;
+            state.moles = g / state.compound.pm;
+            state.particles = state.moles * AVOGADRO;
+            updateInputs();
+        }
+
+        function syncFromMoles(mol) {
+            state.moles = mol;
+            state.grams = mol * state.compound.pm;
+            state.particles = mol * AVOGADRO;
+            updateInputs();
+        }
+
+        function syncFromParticles(partIn1023) {
+            state.particles = partIn1023 * 1e23;
+            state.moles = state.particles / AVOGADRO;
+            state.grams = state.moles * state.compound.pm;
+            updateInputs();
+        }
+
+        function updateInputs() {
+            inputG.value = state.grams.toFixed(2);
+            inputMol.value = state.moles.toFixed(3);
+            
+            const partDisplay = (state.particles / 1e23).toFixed(2);
+            inputPart.value = partDisplay;
+
+            slideG.value = state.grams;
+            slideMol.value = state.moles;
+            slidePart.value = partDisplay;
+
+            displayScale.innerText = `${state.grams.toFixed(4)} g`;
+        }
+
+        function updateVisuals() {
+            const maxG = 500;
+            const sizePercent = Math.max(12, Math.min(100, (state.grams / maxG) * 100));
+            chemMound.style.height = `${sizePercent * 0.45 + 4}px`;
+            chemMound.style.width = `${sizePercent * 0.65 + 18}px`;
+            chemMound.style.backgroundColor = state.compound.color;
+            if (state.compound.id === 'au') {
+                chemMound.style.boxShadow = `0 0 20px rgba(251, 191, 36, 0.45)`;
+            } else if (state.compound.id === 'cuso4') {
+                chemMound.style.boxShadow = `0 0 20px rgba(37, 99, 235, 0.4)`;
+            } else {
+                chemMound.style.boxShadow = '0 0 10px rgba(255, 255, 255, 0.05)';
+            }
+
+            particleLens.innerHTML = '';
+            const numVisible = Math.max(2, Math.min(65, Math.round(state.moles * 10)));
+            
+            for (let i = 0; i < numVisible; i++) {
+                const el = document.createElement('div');
+                el.className = 'absolute floating-molecule transition-all duration-1000';
+                
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 85;
+                const posX = Math.cos(angle) * distance;
+                const posY = Math.sin(angle) * distance;
+                
+                el.style.left = `calc(50% + ${posX}px)`;
+                el.style.top = `calc(50% + ${posY}px)`;
+                el.style.animationDelay = `${Math.random() * 5}s`;
+                el.style.animationDuration = `${6 + Math.random() * 6}s`;
+                el.innerHTML = getCompoundSVG(state.compound.id, state.compound.color);
+                particleLens.appendChild(el);
+            }
+        }
+
+        function getCompoundSVG(id, color) {
+            switch(id) {
+                case 'h2o':
+                    return `<svg width="22" height="22" viewBox="0 0 30 30" opacity="0.85"><circle cx="15" cy="11" r="5" fill="#ef4444" /><circle cx="7" cy="20" r="3.2" fill="#ffffff" /><circle cx="23" cy="20" r="3.2" fill="#ffffff" /><line x1="15" y1="11" x2="7" y2="20" stroke="#a1a1aa" stroke-width="1.5" /><line x1="15" y1="11" x2="23" y2="20" stroke="#a1a1aa" stroke-width="1.5" /></svg>`;
+                case 'nacl':
+                    return `<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5" fill="#10b981" /><circle cx="16" cy="12" r="3.5" fill="#f3f4f6" /><line x1="8" y1="12" x2="16" y2="12" stroke="#444" stroke-width="1"/></svg>`;
+                case 'cuso4':
+                    return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="transparent" stroke="${color}" stroke-width="1.5"/><circle cx="12" cy="12" r="5" fill="#2563eb"/></svg>`;
+                case 'au':
+                    return `<svg width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#fbbf24" stroke="#d97706" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#fff" opacity="0.3"/></svg>`;
+                default:
+                    return `<svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="${color}" stroke="#fff" stroke-width="1" opacity="0.8"/></svg>`;
+            }
+        }
+
+        function generateQuiz() {
+            const randComp = COMPOUNDS[Math.floor(Math.random() * COMPOUNDS.length)];
+            state.quiz.compound = randComp;
+            state.quiz.type = Math.floor(Math.random() * 3); 
+            
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.add('hidden');
+            document.getElementById('quiz-answer').value = '';
+
+            let queryValue = 0;
+            let questionText = "";
+            switch(state.quiz.type) {
+                case 0:
+                    queryValue = (Math.random() * 150 + 10).toFixed(2);
+                    state.quiz.targetVal = queryValue / randComp.pm;
+                    questionText = `Dispones de una muestra pura de <b>${randComp.name} (${randComp.formula})</b> que pesa exactamente <b>${queryValue} gramos</b>. <br>¿Cuántos <b>moles</b> de sustancia contiene la muestra? <br><span class='text-xs text-zinc-500'>(PM considerado: ${randComp.pm} g/mol)</span>`;
+                    document.getElementById('quiz-label-unit').innerText = "Tu respuesta calculada (en mol):";
+                    break;
+                case 1:
+                    queryValue = (Math.random() * 4 + 0.2).toFixed(3);
+                    state.quiz.targetVal = queryValue * randComp.pm;
+                    questionText = `Un reactor analítico requiere la adición exacta de <b>${queryValue} moles</b> de <b>${randComp.name} (${randComp.formula})</b>. <br>¿Qué cantidad en <b>gramos</b> debes pesar en la balanza digital?`;
+                    document.getElementById('quiz-label-unit').innerText = "Tu respuesta calculada (en gramos):";
+                    break;
+                case 2:
+                    queryValue = (Math.random() * 80 + 5).toFixed(2);
+                    state.quiz.targetVal = ((queryValue / randComp.pm) * AVOGADRO) / 1e23;
+                    questionText = `Si extraes un cristal de <b>${randComp.name} (${randComp.formula})</b> con una masa de <b>${queryValue} gramos</b>. <br>¿Cuántas <b>entidades elementales (partículas)</b> contiene expresadas en unidades de <b>×10²³</b>?`;
+                    document.getElementById('quiz-label-unit').innerText = "Tu respuesta calculada (en valor ×10²³):";
+                    break;
+            }
+
+            document.getElementById('quiz-question').innerHTML = questionText;
+        }
+
+        function checkAnswer() {
+            const userAns = parseFloat(document.getElementById('quiz-answer').value);
+            const feedback = document.getElementById('quiz-feedback');
+            
+            if (isNaN(userAns)) {
+                feedback.className = "p-4 rounded-xl border bg-red-950/40 border-red-500/40 text-red-200 font-medium block";
+                feedback.innerText = "Por favor, introduce un valor numérico válido antes de verificar.";
+                return;
+            }
+
+            const target = state.quiz.targetVal;
+            const tolerance = target * 0.02; 
+            const diff = Math.abs(userAns - target);
+            feedback.classList.remove('hidden');
+
+            if (diff <= tolerance) {
+                feedback.className = "p-4 rounded-xl border bg-emerald-950/40 border-emerald-500/40 text-emerald-200 font-medium block";
+                feedback.innerHTML = `🎉 <b>¡Excelente análisis!</b> Tu respuesta de ${userAns.toFixed(3)} es matemáticamente correcta. El valor exacto era <b>${target.toFixed(3)}</b>.`;
+            } else {
+                feedback.className = "p-4 rounded-xl border bg-red-950/40 border-red-500/40 text-red-200 font-medium block";
+                feedback.innerHTML = `❌ <b>Desfase en la medición.</b> Tu cálculo de ${userAns.toFixed(3)} difiere significativamente del valor teórico esperado: <b>${target.toFixed(3)}</b>. <br>Revisa tus factores de conversión.`;
+            }
+        }
+
+        slideG.addEventListener('input', (e) => { syncFromGrams(parseFloat(e.target.value)); updateVisuals(); });
+        slideMol.addEventListener('input', (e) => { syncFromMoles(parseFloat(e.target.value)); updateVisuals(); });
+        slidePart.addEventListener('input', (e) => { syncFromParticles(parseFloat(e.target.value)); updateVisuals(); });
+        inputG.addEventListener('change', (e) => { syncFromGrams(parseFloat(e.target.value) || 0); updateVisuals(); });
+        inputMol.addEventListener('change', (e) => { syncFromMoles(parseFloat(e.target.value) || 0); updateVisuals(); });
+        inputPart.addEventListener('change', (e) => { syncFromParticles(parseFloat(e.target.value) || 0); updateVisuals(); });
+
+        initCompounds();
+        selectCompound('h2o');
+    </script>
+</body>
+</html>
